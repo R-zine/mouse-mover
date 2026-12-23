@@ -27,3 +27,7 @@ For a portable Windows install, pass the path to `openscad.com` with `--openscad
 - Keep the original servo horn and its shaft screw. Cover the disc with thin matte textured paper after mounting the horn.
 
 Use the [fastener list and assembly steps](docs/assembly.md) and [measurement checklist](docs/measurements.md) before printing the full enclosure. The design is available under the [MIT License](LICENSE).
+
+## Electronics
+
+Use the [schematic pictures](electronics/README.md#schematic-pictures) and [perfboard wiring table](electronics/wiring.md#net-by-net-connections) to wire the controller. The [electronics guide](electronics/README.md) also links to the circuit description, bill of materials, and KiCad project.

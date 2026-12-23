@@ -1,0 +1,1347 @@
+{
+  "schema_version": "1.0.0",
+  "project": "Analog Mouse Mover",
+  "revision": "as-built-reconstruction-0.1",
+  "intended_repo_path": "electronics/circuit.json",
+  "documented_on": "2026-12-23",
+  "document_status": "draft_as_built_reconstruction_not_continuity_verified",
+  "units": {
+    "resistance": "ohm",
+    "capacitance": "uF",
+    "voltage": "V",
+    "current": "A",
+    "time": "s",
+    "dimensions": "mm"
+  },
+  "scope": "Low-voltage transistor oscillator controller and positional servo. No firmware or microcontroller. The regulated power module and mechanical design are external interfaces.",
+  "provenance": {
+    "basis": "Conversation connection tables, equipment identification and user reports of additions to the assembled circuit; not extracted from a verified schematic or continuity trace.",
+    "observed_or_reported": [
+      "User identified NPN transistor pins with FNIRSI DSO-TC3 M-Tester; example measured hFE 224, Vbe 0.69 V at displayed Ic 7.4 mA.",
+      "SG90 moved into position when connected to fast oscillator.",
+      "Combined system produced intermittent movement and jitter; user reported supply capacitors helped slightly.",
+      "User soldered circuit onto perfboard.",
+      "User confirmed adding all recommended supply capacitors and retaining the original 100 uF servo capacitor alongside 1000 uF.",
+      "User said both original timing banks were expanded by another pair of original capacitors and a pair of the newly found large capacitors."
+    ],
+    "interpretation": "Original two 100 uF per timing bank, plus one new 100 uF and one 1000 uF per bank, giving 1300 uF per bank. This interprets each added pair as one capacitor per side. Exact resistor substitutions, placement, timing-bank count and wiring should be checked against the board before tagging a release.",
+    "reference_design_notes": "The fast oscillator is adapted from Pololu. Component reference designations are local to this file (Pololu labels its cross-coupling capacitors differently). The slow generator and optocoupler coupling are experimental additions from the project conversation, not from Pololu.",
+    "sources": [
+      {
+        "title": "Simple hardware approach to controlling a servo",
+        "author": "Jan, Pololu",
+        "date": "2011-02-23",
+        "url": "https://www.pololu.com/blog/18/simple-hardware-approach-to-controlling-a-servo",
+        "use": "Fast asymmetric astable topology, output node and limitations; no source artwork reproduced."
+      },
+      {
+        "title": "PN2222A NPN General-Purpose Amplifier",
+        "publisher": "onsemi",
+        "url": "https://www.onsemi.com/pdf/datasheet/pn2222a-d.pdf",
+        "use": "Example of E-B-C device pinout and ratings; does not establish exact manufacturer of fitted kit transistors."
+      },
+      {
+        "title": "4N35 Data Sheet",
+        "publisher": "Broadcom",
+        "url": "https://docs.broadcom.com/doc/AV02-0773EN",
+        "use": "Reference for 4N35-family package pin functions; not a verified EL4N35 manufacturer batch datasheet."
+      }
+    ],
+    "license": null,
+    "license_note": "Repository owner should choose hardware/documentation licenses and preserve attribution. No license for external source material is implied."
+  },
+  "transistor_pinout": {
+    "type": "NPN",
+    "observed_socket_order": [
+      "E",
+      "B",
+      "C"
+    ],
+    "orientation_note": "Tester result was interpreted as E-B-C in insertion order. Do not assume flat-face left-to-right pinout without confirming insertion orientation. Different 2222-family parts use different lead orders.",
+    "netlist_convention": "Use functional E/B/C pins, not generic physical pin numbers."
+  },
+  "operation": {
+    "stages": [
+      {
+        "id": "fast_pwm",
+        "function": "Asymmetric astable multivibrator; generates narrow positive servo command pulses at Q2 collector."
+      },
+      {
+        "id": "slow_timer",
+        "function": "Cross-coupled RC astable with diode-shifted collectors; generates a slow alternating state."
+      },
+      {
+        "id": "coupling",
+        "function": "Q5 drives optocoupler LED; its phototransistor sources additional charging current through R11 to point P when on, nominally shortening positive pulses."
+      },
+      {
+        "id": "power_filter",
+        "function": "Bulk and ceramic bypass capacitors across common regulated supply; physically distribute near servo and oscillators."
+      },
+      {
+        "id": "actuator",
+        "function": "SG90 holds a position corresponding to input pulse width; periodic pulse-width changes are intended to reposition it."
+      }
+    ],
+    "oscillator_estimates": {
+      "status": "idealized calculations, not measured",
+      "fast_capacitance_uF": 0.1,
+      "fast_high_time_opto_off_s": 0.0015245999999999997,
+      "fast_low_time_s": 0.015246,
+      "fast_frequency_opto_off_Hz": 59.62815880171252,
+      "ideal_switched_resistance_ohm": 18032.786885245903,
+      "fast_high_time_opto_on_ideal_s": 0.001249672131147541,
+      "timing_banks_uF": {
+        "A": 1300,
+        "B": 1300
+      },
+      "slow_nominal_state_interval_s": 90.08999999999999,
+      "slow_nominal_cycle_s": 180.17999999999998,
+      "caveats": "Fast timing assumes ideal switching. Slow estimate uses conventional 0.693RC and is especially approximate because collector diodes, large capacitor leakage and transistor loading change the waveform. The actual intervals and pulse widths must be measured."
+    }
+  },
+  "components": [
+    {
+      "ref": "Q1",
+      "stage": "fast_pwm",
+      "kind": "npn_bjt",
+      "pins": {
+        "B": "FAST_B1",
+        "C": "FAST_C1",
+        "E": "GND"
+      },
+      "model_marking": "2N2222A",
+      "package": "TO-92-style",
+      "role": "Fast oscillator transistor 1",
+      "pinout_reference": "transistor_pinout"
+    },
+    {
+      "ref": "Q2",
+      "stage": "fast_pwm",
+      "kind": "npn_bjt",
+      "pins": {
+        "B": "FAST_B2",
+        "C": "SERVO_SIGNAL",
+        "E": "GND"
+      },
+      "model_marking": "2N2222A",
+      "package": "TO-92-style",
+      "role": "Fast oscillator transistor 2; collector is PWM output",
+      "pinout_reference": "transistor_pinout"
+    },
+    {
+      "ref": "R1",
+      "stage": "fast_pwm",
+      "kind": "resistor",
+      "pins": {
+        "1": "VCC_5V",
+        "2": "FAST_C1"
+      },
+      "resistance_ohm": 1000,
+      "role": "Q1 collector pull-up",
+      "realization": {
+        "connection": "single",
+        "resistors_ohm": [
+          1000
+        ]
+      }
+    },
+    {
+      "ref": "R2",
+      "stage": "fast_pwm",
+      "kind": "resistor",
+      "pins": {
+        "1": "VCC_5V",
+        "2": "FAST_B2"
+      },
+      "resistance_ohm": 22000,
+      "role": "Pulse-high timing resistor, point P",
+      "realization": {
+        "connection": "series",
+        "resistors_ohm": [
+          10000,
+          10000,
+          2000
+        ]
+      }
+    },
+    {
+      "ref": "R3",
+      "stage": "fast_pwm",
+      "kind": "resistor",
+      "pins": {
+        "1": "VCC_5V",
+        "2": "FAST_B1"
+      },
+      "resistance_ohm": 220000,
+      "role": "Pulse-low timing resistor",
+      "realization": {
+        "connection": "series",
+        "resistors_ohm": [
+          100000,
+          100000,
+          10000,
+          10000
+        ]
+      }
+    },
+    {
+      "ref": "R4",
+      "stage": "fast_pwm",
+      "kind": "resistor",
+      "pins": {
+        "1": "VCC_5V",
+        "2": "SERVO_SIGNAL"
+      },
+      "resistance_ohm": 270,
+      "role": "Q2 collector pull-up; output rising edge",
+      "realization": {
+        "connection": "series",
+        "resistors_ohm": [
+          220,
+          10,
+          10,
+          10,
+          10,
+          10
+        ]
+      }
+    },
+    {
+      "ref": "C1",
+      "stage": "fast_pwm",
+      "kind": "capacitor",
+      "pins": {
+        "1": "FAST_C1",
+        "2": "FAST_B2"
+      },
+      "capacitance_uF": 0.1,
+      "polarized": false,
+      "role": "Cross-coupling; sets nominal high time with R2",
+      "marking": "104",
+      "dielectric": "ceramic"
+    },
+    {
+      "ref": "C2",
+      "stage": "fast_pwm",
+      "kind": "capacitor",
+      "pins": {
+        "1": "SERVO_SIGNAL",
+        "2": "FAST_B1"
+      },
+      "capacitance_uF": 0.1,
+      "polarized": false,
+      "role": "Cross-coupling; sets nominal low time with R3",
+      "marking": "104",
+      "dielectric": "ceramic"
+    },
+    {
+      "ref": "Q3",
+      "stage": "slow_timer",
+      "kind": "npn_bjt",
+      "pins": {
+        "B": "SLOW_B3",
+        "C": "SLOW_S",
+        "E": "GND"
+      },
+      "model_marking": "2N2222A",
+      "package": "TO-92-style",
+      "role": "Slow oscillator transistor 1; collector is point S",
+      "pinout_reference": "transistor_pinout"
+    },
+    {
+      "ref": "Q4",
+      "stage": "slow_timer",
+      "kind": "npn_bjt",
+      "pins": {
+        "B": "SLOW_B4",
+        "C": "SLOW_C4",
+        "E": "GND"
+      },
+      "model_marking": "2N2222A",
+      "package": "TO-92-style",
+      "role": "Slow oscillator transistor 2",
+      "pinout_reference": "transistor_pinout"
+    },
+    {
+      "ref": "R5",
+      "stage": "slow_timer",
+      "kind": "resistor",
+      "pins": {
+        "1": "VCC_5V",
+        "2": "SLOW_A"
+      },
+      "resistance_ohm": 5100,
+      "role": "Collector branch A pull-up",
+      "realization": {
+        "connection": "single",
+        "resistors_ohm": [
+          5100
+        ]
+      }
+    },
+    {
+      "ref": "R6",
+      "stage": "slow_timer",
+      "kind": "resistor",
+      "pins": {
+        "1": "VCC_5V",
+        "2": "SLOW_B"
+      },
+      "resistance_ohm": 5100,
+      "role": "Collector branch B pull-up",
+      "realization": {
+        "connection": "single",
+        "resistors_ohm": [
+          5100
+        ]
+      }
+    },
+    {
+      "ref": "R7",
+      "stage": "slow_timer",
+      "kind": "resistor",
+      "pins": {
+        "1": "VCC_5V",
+        "2": "SLOW_B3"
+      },
+      "resistance_ohm": 100000,
+      "role": "Q3 base timing resistor",
+      "realization": {
+        "connection": "single",
+        "resistors_ohm": [
+          100000
+        ]
+      }
+    },
+    {
+      "ref": "R8",
+      "stage": "slow_timer",
+      "kind": "resistor",
+      "pins": {
+        "1": "VCC_5V",
+        "2": "SLOW_B4"
+      },
+      "resistance_ohm": 100000,
+      "role": "Q4 base timing resistor",
+      "realization": {
+        "connection": "single",
+        "resistors_ohm": [
+          100000
+        ]
+      }
+    },
+    {
+      "ref": "D1",
+      "stage": "slow_timer",
+      "kind": "rectifier_diode",
+      "pins": {
+        "A": "SLOW_A",
+        "K": "SLOW_D12"
+      },
+      "model_marking": null,
+      "likely_family": "1N400x (unverified)",
+      "role": "Collector level shift; cathode is banded end"
+    },
+    {
+      "ref": "D2",
+      "stage": "slow_timer",
+      "kind": "rectifier_diode",
+      "pins": {
+        "A": "SLOW_D12",
+        "K": "SLOW_S"
+      },
+      "model_marking": null,
+      "likely_family": "1N400x (unverified)",
+      "role": "Collector level shift; cathode is banded end"
+    },
+    {
+      "ref": "D3",
+      "stage": "slow_timer",
+      "kind": "rectifier_diode",
+      "pins": {
+        "A": "SLOW_B",
+        "K": "SLOW_D34"
+      },
+      "model_marking": null,
+      "likely_family": "1N400x (unverified)",
+      "role": "Collector level shift; cathode is banded end"
+    },
+    {
+      "ref": "D4",
+      "stage": "slow_timer",
+      "kind": "rectifier_diode",
+      "pins": {
+        "A": "SLOW_D34",
+        "K": "SLOW_C4"
+      },
+      "model_marking": null,
+      "likely_family": "1N400x (unverified)",
+      "role": "Collector level shift; cathode is banded end"
+    },
+    {
+      "ref": "CTA1",
+      "stage": "slow_timer",
+      "kind": "capacitor",
+      "pins": {
+        "+": "SLOW_A",
+        "-": "SLOW_B4"
+      },
+      "capacitance_uF": 100,
+      "polarized": true,
+      "role": "Cross-coupling from branch A to Q4 base",
+      "bank": "A",
+      "dielectric": "electrolytic",
+      "installation_status": "user_reported_bank_composition_interpreted"
+    },
+    {
+      "ref": "CTA2",
+      "stage": "slow_timer",
+      "kind": "capacitor",
+      "pins": {
+        "+": "SLOW_A",
+        "-": "SLOW_B4"
+      },
+      "capacitance_uF": 100,
+      "polarized": true,
+      "role": "Cross-coupling from branch A to Q4 base",
+      "bank": "A",
+      "dielectric": "electrolytic",
+      "installation_status": "user_reported_bank_composition_interpreted"
+    },
+    {
+      "ref": "CTA3",
+      "stage": "slow_timer",
+      "kind": "capacitor",
+      "pins": {
+        "+": "SLOW_A",
+        "-": "SLOW_B4"
+      },
+      "capacitance_uF": 100,
+      "polarized": true,
+      "role": "Cross-coupling from branch A to Q4 base",
+      "bank": "A",
+      "dielectric": "electrolytic",
+      "installation_status": "user_reported_bank_composition_interpreted"
+    },
+    {
+      "ref": "CTA4",
+      "stage": "slow_timer",
+      "kind": "capacitor",
+      "pins": {
+        "+": "SLOW_A",
+        "-": "SLOW_B4"
+      },
+      "capacitance_uF": 1000,
+      "polarized": true,
+      "role": "Cross-coupling from branch A to Q4 base",
+      "bank": "A",
+      "dielectric": "electrolytic",
+      "installation_status": "user_reported_bank_composition_interpreted"
+    },
+    {
+      "ref": "CTB1",
+      "stage": "slow_timer",
+      "kind": "capacitor",
+      "pins": {
+        "+": "SLOW_B",
+        "-": "SLOW_B3"
+      },
+      "capacitance_uF": 100,
+      "polarized": true,
+      "role": "Cross-coupling from branch B to Q3 base",
+      "bank": "B",
+      "dielectric": "electrolytic",
+      "installation_status": "user_reported_bank_composition_interpreted"
+    },
+    {
+      "ref": "CTB2",
+      "stage": "slow_timer",
+      "kind": "capacitor",
+      "pins": {
+        "+": "SLOW_B",
+        "-": "SLOW_B3"
+      },
+      "capacitance_uF": 100,
+      "polarized": true,
+      "role": "Cross-coupling from branch B to Q3 base",
+      "bank": "B",
+      "dielectric": "electrolytic",
+      "installation_status": "user_reported_bank_composition_interpreted"
+    },
+    {
+      "ref": "CTB3",
+      "stage": "slow_timer",
+      "kind": "capacitor",
+      "pins": {
+        "+": "SLOW_B",
+        "-": "SLOW_B3"
+      },
+      "capacitance_uF": 100,
+      "polarized": true,
+      "role": "Cross-coupling from branch B to Q3 base",
+      "bank": "B",
+      "dielectric": "electrolytic",
+      "installation_status": "user_reported_bank_composition_interpreted"
+    },
+    {
+      "ref": "CTB4",
+      "stage": "slow_timer",
+      "kind": "capacitor",
+      "pins": {
+        "+": "SLOW_B",
+        "-": "SLOW_B3"
+      },
+      "capacitance_uF": 1000,
+      "polarized": true,
+      "role": "Cross-coupling from branch B to Q3 base",
+      "bank": "B",
+      "dielectric": "electrolytic",
+      "installation_status": "user_reported_bank_composition_interpreted"
+    },
+    {
+      "ref": "Q5",
+      "stage": "coupling",
+      "kind": "npn_bjt",
+      "pins": {
+        "B": "DRIVER_B",
+        "C": "OPTO_K",
+        "E": "GND"
+      },
+      "model_marking": "2N2222A",
+      "package": "TO-92-style",
+      "role": "Sinks current from optocoupler input LED",
+      "pinout_reference": "transistor_pinout"
+    },
+    {
+      "ref": "R9",
+      "stage": "coupling",
+      "kind": "resistor",
+      "pins": {
+        "1": "SLOW_S",
+        "2": "DRIVER_B"
+      },
+      "resistance_ohm": 50000,
+      "role": "Q5 base resistor",
+      "realization": {
+        "connection": "parallel",
+        "resistors_ohm": [
+          100000,
+          100000
+        ]
+      }
+    },
+    {
+      "ref": "R10",
+      "stage": "coupling",
+      "kind": "resistor",
+      "pins": {
+        "1": "VCC_5V",
+        "2": "OPTO_A"
+      },
+      "resistance_ohm": 2000,
+      "role": "Optocoupler LED current-limiting resistor",
+      "realization": {
+        "connection": "single",
+        "resistors_ohm": [
+          2000
+        ]
+      }
+    },
+    {
+      "ref": "U1",
+      "stage": "coupling",
+      "kind": "phototransistor_optocoupler",
+      "pins": {
+        "1": "OPTO_A",
+        "2": "OPTO_K",
+        "3": null,
+        "4": "OPTO_E",
+        "5": "VCC_5V",
+        "6": null
+      },
+      "model_marking": "EL4N35",
+      "package": "DIP-6",
+      "pin_functions": {
+        "1": "LED anode",
+        "2": "LED cathode",
+        "3": "NC",
+        "4": "phototransistor emitter",
+        "5": "phototransistor collector",
+        "6": "phototransistor base; intentionally open"
+      },
+      "role": "Light-controlled switch adding current to FAST_B2 through R11; not safety isolation"
+    },
+    {
+      "ref": "R11",
+      "stage": "coupling",
+      "kind": "resistor",
+      "pins": {
+        "1": "OPTO_E",
+        "2": "FAST_B2"
+      },
+      "resistance_ohm": 100000,
+      "role": "Switchable timing-resistor branch",
+      "realization": {
+        "connection": "single",
+        "resistors_ohm": [
+          100000
+        ]
+      }
+    },
+    {
+      "ref": "C5",
+      "stage": "power_filter",
+      "kind": "capacitor",
+      "pins": {
+        "+": "VCC_5V",
+        "-": "GND"
+      },
+      "capacitance_uF": 100,
+      "polarized": true,
+      "role": "Original servo bulk decoupling",
+      "dielectric": "electrolytic",
+      "placement": "at servo power connections",
+      "installation_status": "user_confirmed_retained"
+    },
+    {
+      "ref": "C6",
+      "stage": "power_filter",
+      "kind": "capacitor",
+      "pins": {
+        "1": "VCC_5V",
+        "2": "GND"
+      },
+      "capacitance_uF": 0.1,
+      "polarized": false,
+      "role": "Servo high-frequency decoupling",
+      "dielectric": "ceramic",
+      "marking": "104",
+      "placement": "at servo power connections",
+      "installation_status": "user_reported_all_additional_caps"
+    },
+    {
+      "ref": "C7",
+      "stage": "power_filter",
+      "kind": "capacitor",
+      "pins": {
+        "+": "VCC_5V",
+        "-": "GND"
+      },
+      "capacitance_uF": 1000,
+      "polarized": true,
+      "role": "Additional servo bulk decoupling",
+      "dielectric": "electrolytic",
+      "placement": "at servo power connections",
+      "installation_status": "user_confirmed"
+    },
+    {
+      "ref": "C8",
+      "stage": "power_filter",
+      "kind": "capacitor",
+      "pins": {
+        "+": "VCC_5V",
+        "-": "GND"
+      },
+      "capacitance_uF": 1000,
+      "polarized": true,
+      "role": "Oscillator supply bulk decoupling",
+      "dielectric": "electrolytic",
+      "placement": "at oscillator supply input",
+      "installation_status": "user_reported_all_additional_caps"
+    },
+    {
+      "ref": "C9",
+      "stage": "power_filter",
+      "kind": "capacitor",
+      "pins": {
+        "1": "VCC_5V",
+        "2": "GND"
+      },
+      "capacitance_uF": 0.1,
+      "polarized": false,
+      "role": "Fast oscillator high-frequency decoupling",
+      "dielectric": "ceramic",
+      "marking": "104",
+      "placement": "near Q1/Q2",
+      "installation_status": "user_reported_all_additional_caps"
+    },
+    {
+      "ref": "C10",
+      "stage": "power_filter",
+      "kind": "capacitor",
+      "pins": {
+        "1": "VCC_5V",
+        "2": "GND"
+      },
+      "capacitance_uF": 0.1,
+      "polarized": false,
+      "role": "Slow oscillator high-frequency decoupling",
+      "dielectric": "ceramic",
+      "marking": "104",
+      "placement": "near Q3/Q4",
+      "installation_status": "user_reported_all_additional_caps"
+    },
+    {
+      "ref": "M1",
+      "stage": "actuator",
+      "kind": "positional_servo",
+      "pins": {
+        "power": "VCC_5V",
+        "ground": "GND",
+        "signal": "SERVO_SIGNAL"
+      },
+      "model_marking": "SG90 9g",
+      "nominal_voltage_V": 5,
+      "typical_wire_colors": {
+        "power": "red",
+        "ground": "brown",
+        "signal": "orange"
+      },
+      "role": "Oscillates the mechanical tracking surface; confirm wire colors for actual clone"
+    },
+    {
+      "ref": "J1",
+      "stage": "power_filter",
+      "kind": "power_input",
+      "pins": {
+        "positive": "VCC_5V",
+        "negative": "GND"
+      },
+      "nominal_voltage_V": 5,
+      "role": "Regulated DC power input; connection interface, not a confirmed physical connector"
+    }
+  ],
+  "nets": {
+    "VCC_5V": {
+      "description": "Regulated positive supply shared by servo and all controller stages",
+      "connections": [
+        {
+          "ref": "R1",
+          "pin": "1"
+        },
+        {
+          "ref": "R2",
+          "pin": "1"
+        },
+        {
+          "ref": "R3",
+          "pin": "1"
+        },
+        {
+          "ref": "R4",
+          "pin": "1"
+        },
+        {
+          "ref": "R5",
+          "pin": "1"
+        },
+        {
+          "ref": "R6",
+          "pin": "1"
+        },
+        {
+          "ref": "R7",
+          "pin": "1"
+        },
+        {
+          "ref": "R8",
+          "pin": "1"
+        },
+        {
+          "ref": "R10",
+          "pin": "1"
+        },
+        {
+          "ref": "U1",
+          "pin": "5"
+        },
+        {
+          "ref": "C5",
+          "pin": "+"
+        },
+        {
+          "ref": "C6",
+          "pin": "1"
+        },
+        {
+          "ref": "C7",
+          "pin": "+"
+        },
+        {
+          "ref": "C8",
+          "pin": "+"
+        },
+        {
+          "ref": "C9",
+          "pin": "1"
+        },
+        {
+          "ref": "C10",
+          "pin": "1"
+        },
+        {
+          "ref": "M1",
+          "pin": "power"
+        },
+        {
+          "ref": "J1",
+          "pin": "positive"
+        }
+      ]
+    },
+    "GND": {
+      "description": "Common return",
+      "connections": [
+        {
+          "ref": "Q1",
+          "pin": "E"
+        },
+        {
+          "ref": "Q2",
+          "pin": "E"
+        },
+        {
+          "ref": "Q3",
+          "pin": "E"
+        },
+        {
+          "ref": "Q4",
+          "pin": "E"
+        },
+        {
+          "ref": "Q5",
+          "pin": "E"
+        },
+        {
+          "ref": "C5",
+          "pin": "-"
+        },
+        {
+          "ref": "C6",
+          "pin": "2"
+        },
+        {
+          "ref": "C7",
+          "pin": "-"
+        },
+        {
+          "ref": "C8",
+          "pin": "-"
+        },
+        {
+          "ref": "C9",
+          "pin": "2"
+        },
+        {
+          "ref": "C10",
+          "pin": "2"
+        },
+        {
+          "ref": "M1",
+          "pin": "ground"
+        },
+        {
+          "ref": "J1",
+          "pin": "negative"
+        }
+      ]
+    },
+    "FAST_C1": {
+      "description": "Q1 collector",
+      "connections": [
+        {
+          "ref": "Q1",
+          "pin": "C"
+        },
+        {
+          "ref": "R1",
+          "pin": "2"
+        },
+        {
+          "ref": "C1",
+          "pin": "1"
+        }
+      ]
+    },
+    "FAST_B1": {
+      "description": "Q1 base",
+      "connections": [
+        {
+          "ref": "Q1",
+          "pin": "B"
+        },
+        {
+          "ref": "R3",
+          "pin": "2"
+        },
+        {
+          "ref": "C2",
+          "pin": "2"
+        }
+      ]
+    },
+    "FAST_B2": {
+      "description": "Q2 base (point P)",
+      "connections": [
+        {
+          "ref": "Q2",
+          "pin": "B"
+        },
+        {
+          "ref": "R2",
+          "pin": "2"
+        },
+        {
+          "ref": "C1",
+          "pin": "2"
+        },
+        {
+          "ref": "R11",
+          "pin": "2"
+        }
+      ]
+    },
+    "SERVO_SIGNAL": {
+      "description": "Q2 collector, positive pulse output to SG90",
+      "connections": [
+        {
+          "ref": "Q2",
+          "pin": "C"
+        },
+        {
+          "ref": "R4",
+          "pin": "2"
+        },
+        {
+          "ref": "C2",
+          "pin": "1"
+        },
+        {
+          "ref": "M1",
+          "pin": "signal"
+        }
+      ]
+    },
+    "SLOW_A": {
+      "description": "Pull-up and capacitor positive node A, before series diodes",
+      "connections": [
+        {
+          "ref": "R5",
+          "pin": "2"
+        },
+        {
+          "ref": "D1",
+          "pin": "A"
+        },
+        {
+          "ref": "CTA1",
+          "pin": "+"
+        },
+        {
+          "ref": "CTA2",
+          "pin": "+"
+        },
+        {
+          "ref": "CTA3",
+          "pin": "+"
+        },
+        {
+          "ref": "CTA4",
+          "pin": "+"
+        }
+      ]
+    },
+    "SLOW_B": {
+      "description": "Pull-up and capacitor positive node B, before series diodes",
+      "connections": [
+        {
+          "ref": "R6",
+          "pin": "2"
+        },
+        {
+          "ref": "D3",
+          "pin": "A"
+        },
+        {
+          "ref": "CTB1",
+          "pin": "+"
+        },
+        {
+          "ref": "CTB2",
+          "pin": "+"
+        },
+        {
+          "ref": "CTB3",
+          "pin": "+"
+        },
+        {
+          "ref": "CTB4",
+          "pin": "+"
+        }
+      ]
+    },
+    "SLOW_B3": {
+      "description": "Q3 base",
+      "connections": [
+        {
+          "ref": "Q3",
+          "pin": "B"
+        },
+        {
+          "ref": "R7",
+          "pin": "2"
+        },
+        {
+          "ref": "CTB1",
+          "pin": "-"
+        },
+        {
+          "ref": "CTB2",
+          "pin": "-"
+        },
+        {
+          "ref": "CTB3",
+          "pin": "-"
+        },
+        {
+          "ref": "CTB4",
+          "pin": "-"
+        }
+      ]
+    },
+    "SLOW_B4": {
+      "description": "Q4 base",
+      "connections": [
+        {
+          "ref": "Q4",
+          "pin": "B"
+        },
+        {
+          "ref": "R8",
+          "pin": "2"
+        },
+        {
+          "ref": "CTA1",
+          "pin": "-"
+        },
+        {
+          "ref": "CTA2",
+          "pin": "-"
+        },
+        {
+          "ref": "CTA3",
+          "pin": "-"
+        },
+        {
+          "ref": "CTA4",
+          "pin": "-"
+        }
+      ]
+    },
+    "SLOW_S": {
+      "description": "Actual Q3 collector, point S, after diodes",
+      "connections": [
+        {
+          "ref": "Q3",
+          "pin": "C"
+        },
+        {
+          "ref": "D2",
+          "pin": "K"
+        },
+        {
+          "ref": "R9",
+          "pin": "1"
+        }
+      ]
+    },
+    "SLOW_C4": {
+      "description": "Actual Q4 collector, after diodes",
+      "connections": [
+        {
+          "ref": "Q4",
+          "pin": "C"
+        },
+        {
+          "ref": "D4",
+          "pin": "K"
+        }
+      ]
+    },
+    "SLOW_D12": {
+      "description": "D1 cathode / D2 anode",
+      "connections": [
+        {
+          "ref": "D1",
+          "pin": "K"
+        },
+        {
+          "ref": "D2",
+          "pin": "A"
+        }
+      ]
+    },
+    "SLOW_D34": {
+      "description": "D3 cathode / D4 anode",
+      "connections": [
+        {
+          "ref": "D3",
+          "pin": "K"
+        },
+        {
+          "ref": "D4",
+          "pin": "A"
+        }
+      ]
+    },
+    "DRIVER_B": {
+      "description": "Q5 base",
+      "connections": [
+        {
+          "ref": "Q5",
+          "pin": "B"
+        },
+        {
+          "ref": "R9",
+          "pin": "2"
+        }
+      ]
+    },
+    "OPTO_A": {
+      "description": "EL4N35 LED anode",
+      "connections": [
+        {
+          "ref": "R10",
+          "pin": "2"
+        },
+        {
+          "ref": "U1",
+          "pin": "1"
+        }
+      ]
+    },
+    "OPTO_K": {
+      "description": "EL4N35 LED cathode / Q5 collector",
+      "connections": [
+        {
+          "ref": "Q5",
+          "pin": "C"
+        },
+        {
+          "ref": "U1",
+          "pin": "2"
+        }
+      ]
+    },
+    "OPTO_E": {
+      "description": "EL4N35 phototransistor emitter",
+      "connections": [
+        {
+          "ref": "U1",
+          "pin": "4"
+        },
+        {
+          "ref": "R11",
+          "pin": "1"
+        }
+      ]
+    }
+  },
+  "bom": {
+    "basis": "Logical component list expanded into the originally proposed resistor combinations and interpreted physical capacitor counts. Quantities are not independently verified against final soldered board.",
+    "items": [
+      {
+        "kind": "capacitor",
+        "value": 0.1,
+        "unit": "uF",
+        "description": "ceramic",
+        "quantity": 5
+      },
+      {
+        "kind": "capacitor",
+        "value": 100,
+        "unit": "uF",
+        "description": "electrolytic",
+        "quantity": 7
+      },
+      {
+        "kind": "capacitor",
+        "value": 1000,
+        "unit": "uF",
+        "description": "electrolytic",
+        "quantity": 4
+      },
+      {
+        "kind": "npn_bjt",
+        "value": "2N2222A",
+        "unit": null,
+        "description": "TO-92-style",
+        "quantity": 5
+      },
+      {
+        "kind": "phototransistor_optocoupler",
+        "value": "EL4N35",
+        "unit": null,
+        "description": "DIP-6",
+        "quantity": 1
+      },
+      {
+        "kind": "positional_servo",
+        "value": "SG90 9g",
+        "unit": null,
+        "description": "",
+        "quantity": 1
+      },
+      {
+        "kind": "rectifier_diode",
+        "value": "rectifier diode, exact model unconfirmed",
+        "unit": null,
+        "description": "",
+        "quantity": 4
+      },
+      {
+        "kind": "resistor",
+        "value": 10,
+        "unit": "ohm",
+        "description": "through-hole; suggested 0.25 W or higher",
+        "quantity": 5
+      },
+      {
+        "kind": "resistor",
+        "value": 1000,
+        "unit": "ohm",
+        "description": "through-hole; suggested 0.25 W or higher",
+        "quantity": 1
+      },
+      {
+        "kind": "resistor",
+        "value": 10000,
+        "unit": "ohm",
+        "description": "through-hole; suggested 0.25 W or higher",
+        "quantity": 4
+      },
+      {
+        "kind": "resistor",
+        "value": 100000,
+        "unit": "ohm",
+        "description": "through-hole; suggested 0.25 W or higher",
+        "quantity": 7
+      },
+      {
+        "kind": "resistor",
+        "value": 2000,
+        "unit": "ohm",
+        "description": "through-hole; suggested 0.25 W or higher",
+        "quantity": 2
+      },
+      {
+        "kind": "resistor",
+        "value": 220,
+        "unit": "ohm",
+        "description": "through-hole; suggested 0.25 W or higher",
+        "quantity": 1
+      },
+      {
+        "kind": "resistor",
+        "value": 5100,
+        "unit": "ohm",
+        "description": "through-hole; suggested 0.25 W or higher",
+        "quantity": 2
+      }
+    ],
+    "excludes": [
+      "Power source/charger, rocker switch and wires; external connector not verified",
+      "Perfboard, fasteners, printed parts and other mechanical hardware"
+    ]
+  },
+  "mechanical_interfaces": {
+    "perfboard": {
+      "length_mm": 93.5,
+      "width_mm": 70,
+      "assembled_height_mm_reported": 25,
+      "pcb_thickness_mm": 2.5,
+      "component_height_above_board_mm": 19,
+      "underside_clearance_mm": 4,
+      "mounting_hole_diameter_mm_approx": 2,
+      "assumed_mounting_hole_center_offset_mm": 3,
+      "note": "Reported before final capacitor positions were verified; remeasure installed component envelope and wire exits before final CAD."
+    },
+    "servo": {
+      "model": "SG90 9g positional",
+      "nominal_body_envelope_mm": [
+        23,
+        12.2,
+        29
+      ],
+      "dimension_status": "nominal not measured",
+      "attachment": "Use existing horn; adjustable bracket recommended."
+    },
+    "power": {
+      "input_voltage_V": 5,
+      "source": "Regulated 5 V DC source with sufficient servo transient current. Separate servo and controller power branches share ground.",
+      "recommended_initial_supply_rating_A": 1,
+      "planned_module": {
+        "marking": "JL-1P",
+        "length_including_USB_mm": 90,
+        "width_mm": 21.5,
+        "assembled_height_mm": 28.5,
+        "usb_connector_protrusion_mm": 1,
+        "underside_clearance_mm": 5,
+        "status": "Mechanical dimensions user-reported; actual output voltage, current capacity, charging compatibility and final electrical wiring unverified."
+      },
+      "planned_switch": {
+        "type": "round rocker",
+        "body_diameter_mm": 20,
+        "flange_diameter_mm": 22,
+        "depth_including_terminals_mm": 29,
+        "wiring_intent": "Switch regulated module output before J1; charge function should not depend on load switch.",
+        "status": "Not confirmed wired; verify contacts, DC rating, pinout and any illumination separately."
+      }
+    }
+  },
+  "commissioning_and_release": {
+    "known_limitations": [
+      "Combined prototype exhibited jitter and did not consistently hold just two distinct positions. No final jitter measurements or endurance test reported.",
+      "Large electrolytic capacitor banks may leak enough to affect timing or startup; measured delay may not match the RC estimate.",
+      "The 4N35 is driven at low LED current (roughly 1-2 mA nominal); switching strength and pulse-width change are not guaranteed.",
+      "Fast oscillator can drive transistor base negative during switching. Verify reverse base-emitter rating for fitted components. Do not run directly at 9 V or 12 V.",
+      "Series diodes in slow collector branches were intended to limit capacitor reverse bias; confirm actual voltage across each bank on an oscilloscope, rather than assuming guaranteed protection.",
+      "The optocoupler uses the same supply and ground, so the system is not galvanically isolated for safety purposes.",
+      "Do not assume loose industrial lithium-ion cells or unidentified charging boards are suitable for unattended operation."
+    ],
+    "required_checks": [
+      {
+        "id": "T1",
+        "check": "Power-off visual and continuity check: confirm all components, resistor combinations, polarities, transistor pinouts and net connections against soldered board.",
+        "result": "not_recorded"
+      },
+      {
+        "id": "T2",
+        "check": "With servo disconnected, verify regulated 5 V rails and observe positive pulses at SERVO_SIGNAL. Tune for actual servo, initially around 1-2 ms and repeat near 50-65 Hz; ensure no excursions past mechanical travel.",
+        "result": "not_recorded_final"
+      },
+      {
+        "id": "T3",
+        "check": "Measure both timing nodes and SLOW_S over several periods with optocoupler connected; record intervals and voltage of polarized timing banks.",
+        "result": "not_recorded"
+      },
+      {
+        "id": "T4",
+        "check": "Measure SERVO_SIGNAL pulse width in both slow states, and 5 V rail sag during motion. Confirm servo does not strain against stops.",
+        "result": "not_recorded"
+      },
+      {
+        "id": "T5",
+        "check": "Test the final mechanical assembly under supervision for sustained buzzing, heat, stalls, supply instability and tracking performance; stop on overheating or stalled servo.",
+        "result": "not_recorded"
+      },
+      {
+        "id": "T6",
+        "check": "Verify safe, protected power source, correct 5 V output and current capacity before battery integration. Do not publish unverified battery circuitry as a validated design.",
+        "result": "not_recorded"
+      }
+    ],
+    "release_status": "Prototype circuit description only. No SPICE simulation, PCB layout, final measurement record, reliability verification, or certification is represented."
+  }
+}
